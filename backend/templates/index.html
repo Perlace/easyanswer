@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EasyAnswer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0d1b2a;
+      --sidebar:  #081828;
+      --card:     #112236;
+      --card-hov: #162d47;
+      --border:   #1e3a50;
+      --text:     #e2e8f0;
+      --muted:    #64748b;
+      --accent:   #4dd0e1;
+      --danger:   #ef5350;
+    }
+
+    body {
+      font-family: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: 240px;
+      min-width: 240px;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .logo {
+      padding: 20px 16px 14px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: .3px;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo svg { width: 22px; height: 22px; flex-shrink: 0; }
+
+    #cat-list { flex: 1; overflow-y: auto; padding: 8px 0; }
+
+    .cat-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: background .15s, border-color .15s;
+      position: relative;
+    }
+    .cat-item:hover { background: rgba(255,255,255,.04); }
+    .cat-item.active { background: rgba(77,208,225,.08); border-left-color: var(--cat-color, var(--accent)); }
+
+    .cat-icon { font-size: 16px; line-height: 1; }
+    .cat-name { flex: 1; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cat-count {
+      background: rgba(255,255,255,.08);
+      color: var(--muted);
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 99px;
+    }
+    .cat-edit-btn {
+      opacity: 0;
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: opacity .15s, color .15s;
+    }
+    .cat-item:hover .cat-edit-btn { opacity: 1; }
+    .cat-edit-btn:hover { color: var(--text); }
+
+    .sidebar-footer {
+      padding: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .btn-add-cat {
+      width: 100%;
+      padding: 9px;
+      background: rgba(77,208,225,.1);
+      border: 1px dashed rgba(77,208,225,.3);
+      color: var(--accent);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background .15s;
+    }
+    .btn-add-cat:hover { background: rgba(77,208,225,.18); }
+
+    /* ── Main ── */
+    #main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #main-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    #cat-title {
+      font-size: 18px;
+      font-weight: 700;
+      flex: 1;
+      min-width: 120px;
+    }
+
+    #search {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      width: 200px;
+      outline: none;
+      transition: border-color .15s;
+    }
+    #search:focus { border-color: var(--accent); }
+    #search::placeholder { color: var(--muted); }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: opacity .15s;
+    }
+    .btn:hover { opacity: .85; }
+    .btn-primary { background: var(--accent); color: #0d1b2a; }
+    .btn-danger  { background: var(--danger); color: #fff; }
+    .btn-ghost   { background: rgba(255,255,255,.07); color: var(--text); }
+
+    #entries-container { flex: 1; overflow-y: auto; padding: 16px 20px; }
+
+    #entries-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 14px;
+    }
+
+    /* ── Entry card ── */
+    .entry-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .entry-card:hover { border-color: rgba(77,208,225,.3); box-shadow: 0 4px 20px rgba(0,0,0,.3); }
+
+    .card-header {
+      padding: 12px 14px 10px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .card-title { flex: 1; font-size: 14px; font-weight: 600; line-height: 1.3; }
+    .trigger-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-family: monospace;
+      letter-spacing: .3px;
+    }
+
+    .card-content {
+      padding: 0 14px 10px;
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 120px;
+      overflow: hidden;
+      position: relative;
+    }
+    .card-content.expanded { max-height: none; }
+    .card-content::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 30px;
+      background: linear-gradient(transparent, var(--card));
+      pointer-events: none;
+    }
+    .card-content.expanded::after { display: none; }
+
+    .card-comment {
+      margin: 0 14px 10px;
+      padding: 8px 10px;
+      background: rgba(255,255,255,.04);
+      border-left: 3px solid rgba(255,255,255,.12);
+      border-radius: 0 6px 6px 0;
+      font-size: 12px;
+      color: var(--muted);
+      font-style: italic;
+      line-height: 1.4;
+    }
+
+    .card-footer {
+      padding: 8px 14px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-copy {
+      flex: 1;
+      padding: 7px 12px;
+      background: rgba(77,208,225,.12);
+      border: 1px solid rgba(77,208,225,.25);
+      color: var(--accent);
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background .15s;
+    }
+    .btn-copy:hover { background: rgba(77,208,225,.22); }
+    .btn-copy.copied { background: rgba(67,160,71,.2); border-color: rgba(67,160,71,.4); color: #81c784; }
+
+    .btn-expand {
+      padding: 6px 10px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 11px;
+      transition: color .15s;
+    }
+    .btn-expand:hover { color: var(--text); }
+
+    .btn-icon {
+      width: 30px; height: 30px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .15s, color .15s;
+      flex-shrink: 0;
+    }
+    .btn-icon:hover { background: rgba(255,255,255,.1); color: var(--text); }
+    .btn-icon.del:hover { background: rgba(239,83,80,.15); color: var(--danger); }
+
+    /* ── Empty state ── */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+      grid-column: 1 / -1;
+    }
+    .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.6);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: #0f2035;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 520px;
+      max-width: 95vw;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 64px rgba(0,0,0,.6);
+      transform: translateY(10px);
+      transition: transform .2s;
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+
+    .modal-header {
+      padding: 20px 22px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 { font-size: 16px; font-weight: 700; }
+    .btn-close {
+      background: none; border: none;
+      color: var(--muted); cursor: pointer;
+      font-size: 20px; line-height: 1;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transition: color .15s, background .15s;
+    }
+    .btn-close:hover { color: var(--text); background: rgba(255,255,255,.08); }
+
+    .modal-body { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-label { font-size: 12px; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: .5px; }
+    .form-input, .form-textarea, .form-select {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color .15s;
+      width: 100%;
+    }
+    .form-input:focus, .form-textarea:focus, .form-select:focus { border-color: var(--accent); }
+    .form-textarea { resize: vertical; min-height: 100px; line-height: 1.5; }
+    .form-select option { background: #0f2035; }
+
+    .form-row { display: flex; gap: 10px; }
+    .form-row .form-group { flex: 1; }
+
+    /* Color swatches */
+    .color-swatches { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .swatch {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform .15s, border-color .15s;
+    }
+    .swatch:hover { transform: scale(1.15); }
+    .swatch.selected { border-color: white; transform: scale(1.15); }
+
+    .modal-footer {
+      padding: 0 22px 20px;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      background: #1e3a50;
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0,0,0,.4);
+      border: 1px solid rgba(77,208,225,.3);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .2s, transform .2s;
+      pointer-events: none;
+      z-index: 9999;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #1e3a50; border-radius: 99px; }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside id="sidebar">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+    </svg>
+    EasyAnswer
+  </div>
+  <nav id="cat-list"></nav>
+  <div class="sidebar-footer">
+    <button class="btn-add-cat" onclick="openCatModal()">+ Nouvelle catégorie</button>
+  </div>
+</aside>
+
+<!-- Main -->
+<div id="main">
+  <div id="main-header">
+    <h2 id="cat-title">Chargement…</h2>
+    <input type="text" id="search" placeholder="🔍 Filtrer…" oninput="renderEntries()">
+    <button class="btn btn-primary" onclick="openEntryModal()">+ Ajouter</button>
+  </div>
+  <div id="entries-container">
+    <div id="entries-grid"></div>
+  </div>
+</div>
+
+<!-- Modal Entrée -->
+<div class="modal-overlay" id="modal-entry">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="entry-modal-title">Nouvelle entrée</h3>
+      <button class="btn-close" onclick="closeModal('modal-entry')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="entry-id">
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label class="form-label">Titre *</label>
+          <input type="text" class="form-input" id="entry-title" placeholder="Ex: Remboursement lancé">
+        </div>
+        <div class="form-group" style="flex:1">
+          <label class="form-label">Déclencheur //</label>
+          <input type="text" class="form-input" id="entry-trigger" placeholder="Ex: remb">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Catégorie *</label>
+        <select class="form-select" id="entry-category"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contenu *</label>
+        <textarea class="form-textarea" id="entry-content" placeholder="Texte qui sera inséré…" style="min-height:130px"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Commentaire interne</label>
+        <textarea class="form-textarea" id="entry-comment" placeholder="Notes, contexte d'utilisation…" style="min-height:60px"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-entry')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveEntry()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Catégorie -->
+<div class="modal-overlay" id="modal-cat">
+  <div class="modal" style="width:400px">
+    <div class="modal-header">
+      <h3 id="cat-modal-title">Nouvelle catégorie</h3>
+      <button class="btn-close" onclick="closeModal('modal-cat')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="cat-id">
+      <div class="form-row">
+        <div class="form-group" style="flex:0 0 70px">
+          <label class="form-label">Icône</label>
+          <input type="text" class="form-input" id="cat-icon" placeholder="💬" style="text-align:center;font-size:20px">
+        </div>
+        <div class="form-group" style="flex:1">
+          <label class="form-label">Nom *</label>
+          <input type="text" class="form-input" id="cat-name" placeholder="Ex: Scripts SSH">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Couleur</label>
+        <div class="color-swatches" id="color-swatches"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="cat-del-btn" onclick="deleteCategory()" style="margin-right:auto;display:none">Supprimer</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-cat')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveCategory()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const COLORS = ['#4dd0e1','#ff9800','#ef5350','#66bb6a','#ab47bc','#42a5f5','#ec407a','#ffd740','#26c6da','#ff7043'];
+const API = 'http://localhost:5588';
+
+let categories = [];
+let entries = [];
+let activeCatId = null;
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+async function init() {
+  buildColorSwatches();
+  await loadCategories();
+  if (categories.length) {
+    selectCategory(categories[0].id);
+  }
+}
+
+function buildColorSwatches() {
+  const container = document.getElementById('color-swatches');
+  COLORS.forEach(c => {
+    const s = document.createElement('div');
+    s.className = 'swatch';
+    s.style.background = c;
+    s.dataset.color = c;
+    s.onclick = () => {
+      container.querySelectorAll('.swatch').forEach(x => x.classList.remove('selected'));
+      s.classList.add('selected');
+    };
+    container.appendChild(s);
+  });
+}
+
+// ── Data ──────────────────────────────────────────────────────────────────────
+async function loadCategories() {
+  const r = await fetch(`${API}/api/categories`);
+  categories = await r.json();
+  renderSidebar();
+}
+
+async function loadEntries(catId) {
+  const url = catId ? `${API}/api/entries?category=${catId}` : `${API}/api/entries`;
+  const r = await fetch(url);
+  entries = await r.json();
+  renderEntries();
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderSidebar() {
+  const list = document.getElementById('cat-list');
+  list.innerHTML = '';
+
+  const allItem = document.createElement('div');
+  allItem.className = 'cat-item' + (activeCatId === null ? ' active' : '');
+  allItem.style.setProperty('--cat-color', '#94a3b8');
+  allItem.innerHTML = `
+    <span class="cat-icon">📚</span>
+    <span class="cat-name">Toutes</span>
+    <span class="cat-count">${entries.length || '…'}</span>
+  `;
+  allItem.onclick = () => selectCategory(null);
+  list.appendChild(allItem);
+
+  categories.forEach(cat => {
+    const item = document.createElement('div');
+    item.className = 'cat-item' + (activeCatId === cat.id ? ' active' : '');
+    item.style.setProperty('--cat-color', cat.color);
+    const count = entries.filter(e => e.category_id === cat.id).length;
+    item.innerHTML = `
+      <span class="cat-icon">${cat.icon}</span>
+      <span class="cat-name">${esc(cat.name)}</span>
+      <span class="cat-count">${count}</span>
+      <button class="cat-edit-btn" title="Modifier" onclick="openCatModal(${cat.id}, event)">✏️</button>
+    `;
+    item.onclick = (e) => { if (!e.target.classList.contains('cat-edit-btn')) selectCategory(cat.id); };
+    list.appendChild(item);
+  });
+}
+
+function renderEntries() {
+  const grid = document.getElementById('entries-grid');
+  const filter = document.getElementById('search').value.toLowerCase();
+
+  let visible = activeCatId ? entries.filter(e => e.category_id === activeCatId) : [...entries];
+  if (filter) {
+    visible = visible.filter(e =>
+      e.title.toLowerCase().includes(filter) ||
+      e.content.toLowerCase().includes(filter) ||
+      (e.trigger_key || '').toLowerCase().includes(filter) ||
+      (e.comment || '').toLowerCase().includes(filter)
+    );
+  }
+
+  const cat = categories.find(c => c.id === activeCatId);
+  document.getElementById('cat-title').textContent = activeCatId ? `${cat?.icon || ''} ${cat?.name || ''}` : '📚 Toutes les entrées';
+
+  if (!visible.length) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">⚡</div><p>${filter ? 'Aucun résultat pour "' + esc(filter) + '"' : 'Aucune entrée dans cette catégorie.<br>Cliquez sur <b>+ Ajouter</b> pour commencer.'}</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = visible.map(entry => {
+    const entCat = categories.find(c => c.id === entry.category_id);
+    const color = entCat?.color || '#4dd0e1';
+    const needsExpand = entry.content.length > 180;
+    return `
+      <div class="entry-card" id="card-${entry.id}">
+        <div class="card-header">
+          <div class="card-title">${esc(entry.title)}</div>
+          ${entry.trigger_key ? `<div class="trigger-badge" style="background:${color}22;color:${color};border:1px solid ${color}44">//${esc(entry.trigger_key)}</div>` : ''}
+        </div>
+        <div class="card-content" id="content-${entry.id}">${esc(entry.content)}</div>
+        ${entry.comment ? `<div class="card-comment">💬 ${esc(entry.comment)}</div>` : ''}
+        <div class="card-footer">
+          <button class="btn-copy" id="copy-${entry.id}" onclick="copyEntry(${entry.id})">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copier
+          </button>
+          ${needsExpand ? `<button class="btn-expand" onclick="toggleExpand(${entry.id}, this)">Voir +</button>` : ''}
+          <button class="btn-icon" onclick="openEntryModal(${entry.id})" title="Modifier">✏️</button>
+          <button class="btn-icon del" onclick="deleteEntry(${entry.id})" title="Supprimer">🗑️</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleExpand(id, btn) {
+  const el = document.getElementById(`content-${id}`);
+  const expanded = el.classList.toggle('expanded');
+  btn.textContent = expanded ? 'Voir –' : 'Voir +';
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────────
+function selectCategory(id) {
+  activeCatId = id;
+  loadEntries(id).then(() => renderSidebar());
+}
+
+async function copyEntry(id) {
+  const entry = entries.find(e => e.id === id);
+  if (!entry) return;
+  await navigator.clipboard.writeText(entry.content);
+  const btn = document.getElementById(`copy-${id}`);
+  btn.classList.add('copied');
+  btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Copié !`;
+  setTimeout(() => {
+    btn.classList.remove('copied');
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copier`;
+  }, 2000);
+  showToast('Copié dans le presse-papier !');
+}
+
+async function deleteEntry(id) {
+  if (!confirm('Supprimer cette entrée ?')) return;
+  await fetch(`${API}/api/entries/${id}`, { method: 'DELETE' });
+  entries = entries.filter(e => e.id !== id);
+  renderEntries();
+  renderSidebar();
+  showToast('Entrée supprimée');
+}
+
+async function deleteCategory() {
+  const id = parseInt(document.getElementById('cat-id').value);
+  if (!id) return;
+  const cat = categories.find(c => c.id === id);
+  if (!confirm(`Supprimer la catégorie "${cat?.name}" et toutes ses entrées ?`)) return;
+  await fetch(`${API}/api/categories/${id}`, { method: 'DELETE' });
+  closeModal('modal-cat');
+  if (activeCatId === id) activeCatId = null;
+  await loadCategories();
+  await loadEntries(activeCatId);
+  showToast('Catégorie supprimée');
+}
+
+// ── Modals ────────────────────────────────────────────────────────────────────
+function openEntryModal(id = null) {
+  const modal = document.getElementById('modal-entry');
+  document.getElementById('entry-modal-title').textContent = id ? 'Modifier l\'entrée' : 'Nouvelle entrée';
+  document.getElementById('entry-id').value = id || '';
+
+  // Populate category select
+  const sel = document.getElementById('entry-category');
+  sel.innerHTML = categories.map(c => `<option value="${c.id}">${c.icon} ${esc(c.name)}</option>`).join('');
+
+  if (id) {
+    const entry = entries.find(e => e.id === id);
+    if (entry) {
+      document.getElementById('entry-title').value = entry.title;
+      document.getElementById('entry-trigger').value = entry.trigger_key || '';
+      document.getElementById('entry-content').value = entry.content;
+      document.getElementById('entry-comment').value = entry.comment || '';
+      sel.value = entry.category_id;
+    }
+  } else {
+    document.getElementById('entry-title').value = '';
+    document.getElementById('entry-trigger').value = '';
+    document.getElementById('entry-content').value = '';
+    document.getElementById('entry-comment').value = '';
+    if (activeCatId) sel.value = activeCatId;
+  }
+
+  modal.classList.add('open');
+  setTimeout(() => document.getElementById('entry-title').focus(), 100);
+}
+
+async function saveEntry() {
+  const id = document.getElementById('entry-id').value;
+  const payload = {
+    category_id: parseInt(document.getElementById('entry-category').value),
+    title:       document.getElementById('entry-title').value.trim(),
+    trigger_key: document.getElementById('entry-trigger').value.trim(),
+    content:     document.getElementById('entry-content').value.trim(),
+    comment:     document.getElementById('entry-comment').value.trim(),
+  };
+  if (!payload.title || !payload.content) { showToast('Titre et contenu requis'); return; }
+
+  if (id) {
+    await fetch(`${API}/api/entries/${id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const idx = entries.findIndex(e => e.id === parseInt(id));
+    if (idx >= 0) entries[idx] = { ...entries[idx], ...payload };
+    showToast('Entrée mise à jour');
+  } else {
+    const r = await fetch(`${API}/api/entries`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const data = await r.json();
+    entries.push(data);
+    showToast('Entrée ajoutée');
+  }
+
+  closeModal('modal-entry');
+  renderEntries();
+  renderSidebar();
+}
+
+function openCatModal(id = null, e = null) {
+  if (e) e.stopPropagation();
+  const modal = document.getElementById('modal-cat');
+  document.getElementById('cat-modal-title').textContent = id ? 'Modifier la catégorie' : 'Nouvelle catégorie';
+  document.getElementById('cat-id').value = id || '';
+  document.getElementById('cat-del-btn').style.display = id ? 'block' : 'none';
+
+  // Reset swatches
+  const swatches = document.querySelectorAll('.swatch');
+  swatches.forEach(s => s.classList.remove('selected'));
+
+  if (id) {
+    const cat = categories.find(c => c.id === id);
+    if (cat) {
+      document.getElementById('cat-icon').value = cat.icon;
+      document.getElementById('cat-name').value = cat.name;
+      const swatch = document.querySelector(`.swatch[data-color="${cat.color}"]`);
+      if (swatch) swatch.classList.add('selected');
+    }
+  } else {
+    document.getElementById('cat-icon').value = '📋';
+    document.getElementById('cat-name').value = '';
+    document.querySelector('.swatch')?.classList.add('selected');
+  }
+
+  modal.classList.add('open');
+  setTimeout(() => document.getElementById('cat-name').focus(), 100);
+}
+
+async function saveCategory() {
+  const id = document.getElementById('cat-id').value;
+  const selectedSwatch = document.querySelector('.swatch.selected');
+  const payload = {
+    name:  document.getElementById('cat-name').value.trim(),
+    icon:  document.getElementById('cat-icon').value.trim() || '📋',
+    color: selectedSwatch?.dataset.color || '#4dd0e1',
+  };
+  if (!payload.name) { showToast('Nom requis'); return; }
+
+  if (id) {
+    await fetch(`${API}/api/categories/${id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const idx = categories.findIndex(c => c.id === parseInt(id));
+    if (idx >= 0) categories[idx] = { ...categories[idx], ...payload };
+    showToast('Catégorie mise à jour');
+  } else {
+    const r = await fetch(`${API}/api/categories`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const data = await r.json();
+    categories.push(data);
+    showToast('Catégorie ajoutée');
+  }
+
+  closeModal('modal-cat');
+  renderSidebar();
+  renderEntries();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Click outside closes modal
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
+});
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Utils ─────────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    e.preventDefault();
+    document.getElementById('search').focus();
+  }
+});
+
+init();
+</script>
+</body>
+</html>

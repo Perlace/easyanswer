@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "EasyAnswer — Snippets rapides",
+  "version": "1.0",
+  "description": "Insérez vos textes rapides avec // dans n'importe quel champ de saisie",
+  "permissions": [],
+  "host_permissions": [
+    "http://localhost:5588/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}
