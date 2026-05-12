@@ -93,6 +93,9 @@
     .sidebar-footer {
       padding: 10px;
       border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
     .btn-add-cat {
       width: 100%;
@@ -107,6 +110,33 @@
       transition: background .15s;
     }
     .btn-add-cat:hover { background: rgba(77,208,225,.18); }
+    .btn-settings {
+      width: 100%;
+      padding: 7px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background .15s, color .15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-settings:hover { background: rgba(255,255,255,.08); color: var(--text); }
+    .trigger-preview {
+      display: inline-block;
+      background: rgba(77,208,225,.15);
+      color: var(--accent);
+      border: 1px solid rgba(77,208,225,.3);
+      border-radius: 4px;
+      padding: 1px 7px;
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 600;
+    }
 
     /* ── Main ── */
     #main {
@@ -418,6 +448,7 @@
   <nav id="cat-list"></nav>
   <div class="sidebar-footer">
     <button class="btn-add-cat" onclick="openCatModal()">+ Nouvelle catégorie</button>
+    <button class="btn-settings" onclick="openSettingsModal()">⚙️ Trigger : <span id="trigger-display" class="trigger-preview">//</span></button>
   </div>
 </aside>
 
@@ -504,6 +535,27 @@
   </div>
 </div>
 
+<!-- Modal Paramètres -->
+<div class="modal-overlay" id="modal-settings">
+  <div class="modal" style="width:380px">
+    <div class="modal-header">
+      <h3>⚙️ Paramètres</h3>
+      <button class="btn-close" onclick="closeModal('modal-settings')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Caractères déclencheurs</label>
+        <input type="text" class="form-input" id="settings-trigger" placeholder="//" style="font-family:monospace;font-size:16px;letter-spacing:1px">
+        <span style="font-size:12px;color:var(--muted);margin-top:4px">Caractères à taper pour déclencher la recherche (ex&nbsp;: <code>//</code>, <code>!!</code>, <code>;;</code>)</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-settings')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -513,14 +565,43 @@ const API = 'http://localhost:5588';
 let categories = [];
 let entries = [];
 let activeCatId = null;
+let currentTrigger = '//';
 
 // ── Init ──────────────────────────────────────────────────────────────────────
 async function init() {
   buildColorSwatches();
+  await loadSettings();
   await loadCategories();
   if (categories.length) {
     selectCategory(categories[0].id);
   }
+}
+
+async function loadSettings() {
+  const r = await fetch(`${API}/api/settings`);
+  const s = await r.json();
+  currentTrigger = s.trigger || '//';
+  document.getElementById('trigger-display').textContent = currentTrigger;
+}
+
+function openSettingsModal() {
+  document.getElementById('settings-trigger').value = currentTrigger;
+  document.getElementById('modal-settings').classList.add('open');
+  setTimeout(() => document.getElementById('settings-trigger').focus(), 100);
+}
+
+async function saveSettings() {
+  const val = document.getElementById('settings-trigger').value.trim();
+  if (!val) { showToast('Le trigger ne peut pas être vide'); return; }
+  await fetch(`${API}/api/settings`, {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ trigger: val })
+  });
+  currentTrigger = val;
+  document.getElementById('trigger-display').textContent = val;
+  closeModal('modal-settings');
+  showToast('Trigger mis à jour — rechargez l\'extension Chrome');
 }
 
 function buildColorSwatches() {
