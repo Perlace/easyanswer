@@ -22,7 +22,8 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 ### Lancement
 
 ```bash
-cd backend
+git clone https://github.com/Perlace/easyanswer.git
+cd easyanswer/backend
 bash start.sh
 ```
 
@@ -33,7 +34,7 @@ L'app s'ouvre automatiquement sur `http://localhost:5588`.
 ### Lancement manuel (sans start.sh)
 
 ```bash
-cd backend
+cd easyanswer/backend
 uv run --with flask app.py
 ```
 
