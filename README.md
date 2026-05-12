@@ -9,21 +9,40 @@ extension/   → Extension Chrome (Manifest V3)
 backend/     → API Flask + interface de gestion
 ```
 
-## Backend (Flask)
+## Installation du backend
+
+### Prérequis
+
+Installer [uv](https://docs.astral.sh/uv/getting-started/installation/) :
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+### Lancement
 
 ```bash
 cd backend
-pip install flask
-python app.py
+bash start.sh
 ```
 
-Tourne sur `http://localhost:5588`
+L'app s'ouvre automatiquement sur `http://localhost:5588`.
 
-## Extension Chrome
+`uv` installe Flask automatiquement, pas besoin de `pip install` ni de virtualenv.
+
+### Lancement manuel (sans start.sh)
+
+```bash
+cd backend
+uv run --with flask app.py
+```
+
+## Installation de l'extension Chrome
 
 1. Ouvrir `chrome://extensions`
-2. Activer le mode développeur
-3. Charger le dossier `extension/`
+2. Activer le **mode développeur** (en haut à droite)
+3. Cliquer **"Charger l'extension non empaquetée"**
+4. Sélectionner le dossier `extension/`
 
 ## Utilisation
 
