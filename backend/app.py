@@ -43,15 +43,6 @@ def init_db():
                 FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
             );
         ''')
-        if not c.execute('SELECT 1 FROM categories LIMIT 1').fetchone():
-            c.executemany(
-                'INSERT INTO categories (name, icon, color, position) VALUES (?,?,?,?)',
-                [
-                    ('Réponses rapides', '💬', '#4dd0e1', 0),
-                    ('Méthodo',          '⚙️',  '#ff9800', 1),
-                    ('Disk Full',        '💾',  '#ef5350', 2),
-                ]
-            )
 
 
 @app.after_request
