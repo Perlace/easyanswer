@@ -1,6 +1,9 @@
 (() => {
-  const API = 'http://localhost:5588/api/search';
+  const API      = 'http://localhost:5588/api/search';
+  const SETTINGS = 'http://localhost:5588/api/settings';
   const DEBOUNCE = 220;
+
+  let triggerStr = '//';
 
   let shadowHost = null;
   let shadowRoot = null;
@@ -12,6 +15,22 @@
   let results = [];
   let selectedIdx = -1;
   let debounceTimer = null;
+
+  function escRegex(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  async function loadSettings() {
+    try {
+      const resp = await fetch(SETTINGS, { signal: AbortSignal.timeout(2000) });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.trigger) triggerStr = data.trigger;
+      }
+    } catch { /* API not running */ }
+  }
+
+  loadSettings();
 
   // ── Shadow DOM popup ─────────────────────────────────────────────────────────
   function initPopup() {
@@ -188,7 +207,7 @@
         <div class="ea-body">
           <div class="ea-title">
             ${escHtml(e.title)}
-            ${e.trigger_key ? `<span class="ea-trigger" style="background:${color}22;color:${color};border:1px solid ${color}44">//${escHtml(e.trigger_key)}</span>` : ''}
+            ${e.trigger_key ? `<span class="ea-trigger" style="background:${color}22;color:${color};border:1px solid ${color}44">${escHtml(triggerStr)}${escHtml(e.trigger_key)}</span>` : ''}
           </div>
           <div class="ea-preview">${escHtml((e.content || '').substring(0, 80))}${(e.content || '').length > 80 ? '…' : ''}</div>
         </div>
@@ -277,7 +296,7 @@
     } else {
       // contenteditable
       const node = info.node;
-      const triggerStart = info.nodeOffset - info.queryLength - 2; // -2 for //
+      const triggerStart = info.nodeOffset - info.queryLength - triggerStr.length;
       const range = document.createRange();
       range.setStart(node, Math.max(0, triggerStart));
       range.setEnd(node, info.nodeOffset);
@@ -300,7 +319,7 @@
       const val = el.value;
       const cursor = el.selectionStart;
       const before = val.substring(0, cursor);
-      const match = before.match(/\/\/([^\n]*)$/);
+      const match = before.match(new RegExp(escRegex(triggerStr) + '([^\\n]*)$'));
       if (!match || match[1].length === 0) return null;
       return { query: match[1], start: cursor - match[0].length, end: cursor };
     }
@@ -312,7 +331,7 @@
       const node = range.startContainer;
       if (node.nodeType !== Node.TEXT_NODE) return null;
       const before = node.textContent.substring(0, range.startOffset);
-      const match = before.match(/\/\/([^\n]*)$/);
+      const match = before.match(new RegExp(escRegex(triggerStr) + '([^\\n]*)$'));
       if (!match || match[1].length === 0) return null;
       return { query: match[1], node, nodeOffset: range.startOffset, queryLength: match[1].length };
     }
