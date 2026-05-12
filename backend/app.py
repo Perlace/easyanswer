@@ -42,7 +42,22 @@ def init_db():
                 created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
             );
+            CREATE TABLE IF NOT EXISTS settings (
+                key   TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
         ''')
+        if not c.execute("SELECT 1 FROM settings WHERE key='trigger'").fetchone():
+            c.execute("INSERT INTO settings (key, value) VALUES ('trigger', '//')")
+        if not c.execute('SELECT 1 FROM categories LIMIT 1').fetchone():
+            c.executemany(
+                'INSERT INTO categories (name, icon, color, position) VALUES (?,?,?,?)',
+                [
+                    ('Réponses rapides', '💬', '#4dd0e1', 0),
+                    ('Méthodo',          '⚙️',  '#ff9800', 1),
+                    ('Disk Full',        '💾',  '#ef5350', 2),
+                ]
+            )
 
 
 @app.after_request
@@ -155,6 +170,22 @@ def search():
         LIMIT 8
     ''', (f'%{q}%', f'%{q}%', f'%{q}%', q, f'{q}%', f'{q}%')).fetchall()
     return jsonify([dict(r) for r in rows])
+
+
+@app.route('/api/settings', methods=['GET'])
+def get_settings():
+    rows = db().execute('SELECT key, value FROM settings').fetchall()
+    return jsonify({r['key']: r['value'] for r in rows})
+
+
+@app.route('/api/settings', methods=['PUT'])
+def update_settings():
+    d = request.json
+    conn = db()
+    for key, value in d.items():
+        conn.execute('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', (key, value))
+    conn.commit()
+    return jsonify({'ok': True})
 
 
 @app.route('/')
